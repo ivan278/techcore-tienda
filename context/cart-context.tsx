@@ -1,83 +1,51 @@
-// context/cart-context.tsx
 "use client";
 
-import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect } from "react";
 
-// Definimos qué datos guardaremos
-interface CartItem {
-  id: number;
-  nombre: string;
-  precio: number;
-  cantidad: number;
-}
-
+// 1. Agregamos clearCart a la definición del tipo
 interface CartContextType {
-  cart: CartItem[];
-  addToCart: (product: any) => void;
-  removeFromCart: (productId: number) => void;
-  updateQuantity: (productId: number, newQuantity: number) => void;
+  cart: any[];
+  addToCart: (producto: any) => void;
+  removeFromCart: (id: number) => void;
+  clearCart: () => void; // <--- Nueva función aquí
   cartCount: number;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-export function CartProvider({ children }: { children: ReactNode }) {
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [isMounted, setIsMounted] = useState(false);
+export const CartProvider = ({ children }: { children: React.ReactNode }) => {
+  const [cart, setCart] = useState<any[]>([]);
 
-  useEffect(() => {
-    const savedCart = localStorage.getItem('techcore_cart');
-    if (savedCart) {
-      try {
-        setCart(JSON.parse(savedCart));
-      } catch (error) {
-        console.error("Error al parsear el carrito:", error);
+  // 2. Definimos la función para vaciar el carrito
+  const clearCart = () => {
+    setCart([]);
+  };
+
+  const addToCart = (producto: any) => {
+    setCart((prev) => [...prev, producto]);
+  };
+
+  const removeFromCart = (id: number) => {
+    setCart((prev) => {
+      // Solo eliminamos la primera coincidencia para no borrar todos si hay duplicados
+      const index = prev.findIndex((item) => item.id === id);
+      if (index !== -1) {
+        const newCart = [...prev];
+        newCart.splice(index, 1);
+        return newCart;
       }
-    }
-    setIsMounted(true); // Marcamos como montado después de intentar cargar
-  }, []);
-
-  useEffect(() => {
-  if (isMounted) {
-    localStorage.setItem('techcore_cart', JSON.stringify(cart));
-  }
-  }, [cart, isMounted]);  
-
-  const addToCart = (product: any) => {
-    setCart((prevCart) => {
-      const existingItem = prevCart.find((item) => item.id === product.id);
-      if (existingItem) {
-        return prevCart.map((item) =>
-          item.id === product.id ? { ...item, cantidad: item.cantidad + 1 } : item
-        );
-      }
-      return [...prevCart, { ...product, cantidad: 1 }];
+      return prev;
     });
   };
 
-  const removeFromCart = (productId: number) => {
-    setCart((prevCart) => prevCart.filter((item) => item.id !== productId));
-  };
+  const cartCount = cart.length;
 
-  const updateQuantity = (productId: number, newQuantity: number) => {
-    if (newQuantity < 1) return; // No permitimos cantidades menores a 1
-    setCart((prevCart) =>
-      prevCart.map((item) =>
-        item.id === productId ? { ...item, cantidad: newQuantity } : item
-      )
-    );
-  };
-
-  const cartCount = cart.reduce((total, item) => total + item.cantidad, 0);
-
-  if (!isMounted) return null;
   return (
-    <CartContext.Provider value={{ cart, addToCart, removeFromCart, updateQuantity, cartCount }}>
+    <CartContext.Provider value={{ cart, addToCart, removeFromCart, clearCart, cartCount }}>
       {children}
     </CartContext.Provider>
-    
   );
-}
+};
 
 export const useCart = () => {
   const context = useContext(CartContext);

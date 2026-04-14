@@ -1,122 +1,150 @@
-// app/carrito/page.tsx
 "use client";
 
 import { useCart } from "@/context/cart-context";
+import { useState, useEffect } from "react";
+import Image from "next/image";
 import Link from "next/link";
 
 export default function CarritoPage() {
-  const { cart, cartCount, removeFromCart, updateQuantity } = useCart(); // Traemos las nuevas funciones
+  const { cart, removeFromCart, clearCart, updateQuantity } = useCart();
+  const [isClient, setIsClient] = useState(false);
 
-  const subtotal = cart.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
-  const envio = subtotal > 2000 ? 0 : 150;
-  const total = subtotal + envio;
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
-  if (cartCount === 0) {
-    return (
-      <main className="min-h-[70vh] flex flex-col items-center justify-center p-8 text-center">
-        <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-6 text-gray-400 text-4xl">🛒</div>
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Tu carrito está vacío</h1>
-        <p className="text-gray-500 mb-8 max-w-sm">Parece que aún no has decidido qué refacciones llevar hoy.</p>
-        <Link href="/" className="bg-blue-600 text-white px-8 py-3 rounded-full font-bold hover:bg-blue-700 transition-all">
-          Explorar Catálogo
-        </Link>
-      </main>
-    );
-  }
+  // Cálculo de total: Precio x Cantidad
+  const total = cart.reduce((acc, item) => acc + (item.precio * (item.cantidad || 1)), 0);
+
+  if (!isClient) return null;
 
   return (
-    <main className="p-4 sm:p-12 bg-gray-50 min-h-screen">
-      <div className="max-w-6xl mx-auto">
-        <h1 className="text-3xl font-black text-gray-900 mb-10">Tu Carrito</h1>
-
-        <div className="flex flex-col lg:flex-row gap-12">
-          
-          {/* Lista de Productos */}
-          <div className="lg:w-2/3 space-y-4">
-            {cart.map((item) => (
-              <div key={item.id} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col sm:flex-row items-center gap-6 group">
-                {/* Imagen */}
-                <div className="w-24 h-24 bg-gray-50 rounded-xl flex-shrink-0 flex items-center justify-center text-[10px] text-gray-300 font-bold uppercase tracking-widest">
-                  Refacción
-                </div>
-                
-                {/* Info */}
-                <div className="flex-1 text-center sm:text-left">
-                  <h3 className="text-lg font-bold text-gray-900 mb-1">{item.nombre}</h3>
-                  <button 
-                    onClick={() => removeFromCart(item.id)}
-                    className="text-xs text-red-400 hover:text-red-600 font-medium transition-colors"
-                  >
-                    Eliminar producto
-                  </button>
-                </div>
-
-                {/* Selector de Cantidad */}
-                <div className="flex items-center border border-gray-100 rounded-full px-3 py-1 bg-gray-50">
-                  <button 
-                    onClick={() => updateQuantity(item.id, item.cantidad - 1)}
-                    className="px-2 text-xl text-gray-400 hover:text-blue-600"
-                  >–</button>
-                  <span className="mx-3 font-bold text-gray-800 w-4 text-center">{item.cantidad}</span>
-                  <button 
-                    onClick={() => updateQuantity(item.id, item.cantidad + 1)}
-                    className="px-2 text-xl text-gray-400 hover:text-blue-600"
-                  >+</button>
-                </div>
-
-                {/* Subtotal por Item */}
-                <div className="text-right min-w-[120px]">
-                  <p className="text-lg font-black text-gray-900">${(item.precio * item.cantidad).toLocaleString()} MXN</p>
-                </div>
-              </div>
-            ))}
+    <main className="min-h-screen bg-white text-gray-900 pb-20">
+      <div className="max-w-5xl mx-auto px-6 pt-12">
+        
+        <header className="flex justify-between items-end mb-12 border-b border-gray-100 pb-8">
+          <div>
+            <h1 className="text-4xl font-black tracking-tighter italic uppercase">
+              Tu_<span className="text-blue-500">Cesta</span>
+            </h1>
+            <p className="text-[10px] font-bold text-gray-400 mt-2 tracking-[0.2em] uppercase">
+              Gestión de Suministros Seleccionados
+            </p>
           </div>
+          <Link href="/" className="text-[10px] font-black text-blue-500 hover:underline tracking-widest uppercase transition-all">
+            + Añadir más piezas
+          </Link>
+        </header>
 
-          {/* Resumen de Compra */}
-          <div className="lg:w-1/3">
-            <div className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 sticky top-24">
-              <h2 className="text-xl font-bold mb-6 text-gray-900">Resumen de Compra</h2>
-              
-              <div className="space-y-4 mb-8">
-                <div className="flex justify-between text-gray-500 font-medium">
-                  <span>Subtotal</span>
-                  <span className="text-gray-900 font-bold">${subtotal.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between text-gray-500 font-medium">
-                  <span>Envío estimado</span>
-                  <span className={envio === 0 ? "text-green-500 font-bold" : "text-gray-900 font-bold"}>
-                    {envio === 0 ? "Gratis" : `$${envio}`}
-                  </span>
-                </div>
-                {envio > 0 && (
-                  <p className="text-[10px] text-blue-500 bg-blue-50 p-2 rounded-lg mt-2">
-                    ¡Agrega ${(2000 - subtotal).toLocaleString()} más para obtener <b>envío gratis</b>!
-                  </p>
-                )}
-                <div className="pt-6 border-t border-gray-100 flex justify-between items-end">
-                  <span className="text-gray-900 font-bold">Total Final</span>
+        {cart.length === 0 ? (
+          <div className="py-32 text-center border-2 border-dashed border-gray-100 rounded-[3rem]">
+            <p className="text-gray-400 font-bold italic mb-8 uppercase text-xs">La cesta de inventario está vacía.</p>
+            <Link href="/" className="bg-gray-900 text-white px-10 py-4 rounded-2xl font-black text-[10px] tracking-[0.2em] hover:bg-blue-500 transition-all shadow-xl">
+              VOLVER_AL_CATÁLOGO
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+            
+            {/* LISTA DE ARTÍCULOS */}
+            <div className="lg:col-span-2 space-y-6">
+              {cart.map((item, index) => (
+                <div key={`${item.id}-${index}`} className="flex items-center gap-6 p-6 bg-[#fcfcfd] rounded-[2rem] border border-gray-100 shadow-sm">
+                  {/* Miniatura */}
+                  <div className="w-20 h-20 relative bg-white rounded-xl border border-gray-50 p-2 flex-shrink-0">
+                    <Image src={item.imagen} alt={item.nombre} fill className="object-contain" />
+                  </div>
+                  
+                  {/* Detalles e Interactividad */}
+                  <div className="flex-1">
+                    <h3 className="font-bold text-gray-900 text-sm uppercase tracking-tight leading-none mb-1">{item.nombre}</h3>
+                    <p className="text-[9px] text-gray-400 font-bold uppercase mb-4 tracking-tighter">{item.marca} // Ref: {item.id}</p>
+                    
+                    {/* BOTONES + - EN AZUL 500 */}
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center bg-gray-100 rounded-lg p-1 border border-gray-200">
+                        <button 
+                          onClick={() => updateQuantity(item.id, -1)}
+                          className="w-8 h-8 flex items-center justify-center bg-blue-500 text-white rounded-md font-bold hover:bg-blue-600 transition-colors shadow-sm"
+                        >
+                          -
+                        </button>
+                        <span className="w-10 text-center text-xs font-black text-gray-900">
+                          {item.cantidad || 1}
+                        </span>
+                        <button 
+                          onClick={() => updateQuantity(item.id, 1)}
+                          className="w-8 h-8 flex items-center justify-center bg-blue-500 text-white rounded-md font-bold hover:bg-blue-600 transition-colors shadow-sm"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Precio Individual x Cantidad */}
                   <div className="text-right">
-                    <p className="text-2xl font-black text-blue-600 leading-none">${total.toLocaleString()}</p>
-                    <p className="text-[10px] text-gray-400 uppercase mt-1">IVA Incluido</p>
+                    <p className="font-black text-gray-900 text-sm mb-2">
+                      ${(item.precio * (item.cantidad || 1)).toLocaleString()}
+                    </p>
+                    <button 
+                      onClick={() => removeFromCart(item.id)}
+                      className="text-[9px] font-black text-gray-300 hover:text-red-500 transition-colors uppercase tracking-widest"
+                    >
+                      [ Quitar ]
+                    </button>
                   </div>
                 </div>
-              </div>
+              ))}
 
-              <div className="space-y-3">
-                  <Link 
-                    href="/checkout" 
-                    className="w-full block text-center bg-blue-600 text-white py-4 rounded-2xl font-bold shadow-lg shadow-blue-100 hover:bg-blue-700 hover:scale-[1.01] active:scale-95 transition-all">
-                  Continuar al Pago
-                  </Link>
-                <Link href="/" className="block w-full text-center py-2 text-sm text-gray-400 hover:text-gray-600 transition-colors">
-                  Seguir comprando
+              {/* Botón Vaciar con los colores que pediste */}
+              <div className="pt-4 pl-4">
+                <button 
+                  onClick={clearCart}
+                  className="text-[10px] font-black text-gray-600 hover:text-red-500 tracking-[0.2em] uppercase transition-colors"
+                >
+                  Vaciar toda la cesta
+                </button>
+              </div>
+            </div>
+
+            {/* CAJA DE RESUMEN (CÁLCULO AUTOMÁTICO) */}
+            <aside className="lg:col-span-1">
+              <div className="bg-gray-900 rounded-[2.5rem] p-10 text-white sticky top-28 shadow-2xl border border-gray-800">
+                <h2 className="text-[10px] font-black tracking-[0.3em] mb-10 text-blue-500 uppercase border-b border-gray-800 pb-4">
+                  Caja_de_Resumen
+                </h2>
+
+                <div className="space-y-6 mb-10">
+                  <div className="flex justify-between text-[11px] uppercase tracking-tighter">
+                    <span className="text-gray-500 font-bold">Piezas Totales</span>
+                    <span className="font-mono text-gray-300">
+                      {cart.reduce((a, b) => a + (b.cantidad || 1), 0)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-[11px] uppercase tracking-tighter">
+                    <span className="text-gray-500 font-bold">Subtotal</span>
+                    <span className="font-mono text-gray-300">${total.toLocaleString()}</span>
+                  </div>
+                  <div className="pt-6 border-t border-gray-800 flex justify-between items-end">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Total Final</span>
+                    <span className="text-3xl font-black text-blue-500">
+                      <span className="text-white mr-1">$</span>{total.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+
+                <Link 
+                  href="/checkout" 
+                  className="block w-full bg-blue-500 hover:bg-blue-600 text-white text-center py-5 rounded-2xl font-black text-[11px] tracking-[0.2em] transition-all shadow-lg shadow-blue-500/20 active:scale-95"
+                >
+                  PROCEDER AL CHECKOUT &rarr;
                 </Link>
               </div>
+            </aside>
 
-            </div>
           </div>
-
-        </div>
+        )}
       </div>
     </main>
   );
